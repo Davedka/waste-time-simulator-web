@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waste Time Simulator</title>
+    <style>
+        /* Alapvető stílusok és "üres képernyő" hatás */
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            background-color: #121212;
+            color: #ffffff;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Pontok kijelzése középen */
+        #score-container {
+            text-align: center;
+        }
+
+        #points {
+            font-size: 5rem;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        #pps-display {
+            font-size: 1.2rem;
+            color: #aaaaaa;
+        }
+
+        /* Gombok stílusai */
+        button {
+            background-color: #333;
+            color: white;
+            border: 2px solid #555;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: 0.2s;
+            margin-top: 20px;
+            font-family: inherit;
+        }
+
+        button:hover {
+            background-color: #555;
+        }
+
+        button:disabled {
+            background-color: #222;
+            color: #555;
+            border-color: #333;
+            cursor: not-allowed;
+        }
+
+        /* Bolt (Shop) Modal */
+        #shop-modal {
+            display: none; /* Alapból rejtett */
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #1e1e1e;
+            padding: 30px;
+            border: 2px solid #ffffff;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.8);
+            z-index: 10;
+        }
+
+        .shop-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+
+        .close-btn {
+            background-color: #aa0000;
+            border-color: #ff0000;
+            margin-top: 30px;
+        }
+
+        .close-btn:hover {
+            background-color: #ff0000;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Főképernyő -->
+    <div id="score-container">
+        <p id="points">0</p>
+        <p id="pps-display"><span id="pps">1</span> pont / másodperc</p>
+        <button id="open-shop-btn" onclick="toggleShop(true)">Bolt (Shop)</button>
+    </div>
+
+    <!-- Bolt felület -->
+    <div id="shop-modal">
+        <div class="shop-title">Fejlesztések</div>
+        <p>Jelenlegi pontjaid: <strong id="shop-points">0</strong></p>
+        
+        <div id="upgrade-section">
+            <p><strong>Sebesség Duplázása</strong></p>
+            <button id="buy-upgrade-btn" onclick="buyUpgrade()">
+                Fejlesztés vásárlása (<span id="upgrade-cost">10</span> pont)
+            </button>
+            <p id="max-reached-msg" style="display: none; color: gold;">Elérted a maximális sebességet (250 000 pont/mp)!</p>
+        </div>
+
+        <button class="close-btn" onclick="toggleShop(false)">Bezárás</button>
+    </div>
+
+    <script>
+        // Játék változói
+        let points = 0;
+        let pointsPerSec = 1;      // Jelenlegi sebesség
+        let upgradeCost = 10;      // Kezdeti ár
+        const MAX_PPS = 250000;    // Maximális pont/másodperc limit
+
+        // HTML elemek lekérése
+        const pointsEl = document.getElementById('points');
+        const ppsEl = document.getElementById('pps');
+        const shopPointsEl = document.getElementById('shop-points');
+        const upgradeCostEl = document.getElementById('upgrade-cost');
+        const buyUpgradeBtn = document.getElementById('buy-upgrade-btn');
+        const shopModal = document.getElementById('shop-modal');
+        const maxReachedMsg = document.getElementById('max-reached-msg');
+
+        // Képernyő frissítése
+        function updateDisplay() {
+            pointsEl.innerText = Math.floor(points);
+            ppsEl.innerText = pointsPerSec;
+            shopPointsEl.innerText = Math.floor(points);
+            
+            // Ha még nem értük el a maximális sebességet
+            if (pointsPerSec < MAX_PPS) {
+                upgradeCostEl.innerText = upgradeCost;
+                buyUpgradeBtn.disabled = points < upgradeCost;
+            } else {
+                // Ha elértük a 250 000 pont/másodpercet
+                buyUpgradeBtn.style.display = "none";
+                maxReachedMsg.style.display = "block";
+            }
+        }
+
+        // Másodpercenkénti pontadás
+        setInterval(() => {
+            points += pointsPerSec;
+            updateDisplay();
+        }, 1000); // 1000 ms = 1 másodperc
+
+        // Bolt megnyitása / bezárása
+        function toggleShop(show) {
+            shopModal.style.display = show ? 'block' : 'none';
+            updateDisplay();
+        }
+
+        // Fejlesztés vásárlása
+        function buyUpgrade() {
+            if (points >= upgradeCost && pointsPerSec < MAX_PPS) {
+                points -= upgradeCost;    // Pont levonása
+                
+                // Sebesség duplázása (de nem engedjük 250 000 fölé)
+                pointsPerSec *= 2; 
+                if (pointsPerSec > MAX_PPS) {
+                    pointsPerSec = MAX_PPS;
+                }
+                
+                // Ár exponenciális növelése (szorozva 2.5-tel, hogy egyre nehezebb legyen)
+                upgradeCost = Math.floor(upgradeCost * 2.5); 
+
+                updateDisplay();
+            }
+        }
+
+        // Kezdeti UI frissítés
+        updateDisplay();
+    </script>
+</body>
+</html>
